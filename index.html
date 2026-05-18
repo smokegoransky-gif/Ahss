@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CentCom Database</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0A0A0A, #000000);
+            color: #888;
+            font-family: 'Share Tech Mono', monospace;
+            overflow-x: hidden;
+            overflow-y: auto;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Адаптация для мобильных устройств */
+        @media (max-width: 768px) {
+            .text-title-green {
+                font-size: 1.5rem !important;
+                text-align: center;
+            }
+            
+            .login-container {
+                padding: 20px !important;
+                width: 100%;
+            }
+            
+            .login-container form {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            
+            .input-field {
+                font-size: 16px !important;
+                padding: 14px !important;
+            }
+            
+            .login-btn {
+                padding: 14px !important;
+                font-size: 1rem !important;
+            }
+            
+            .login-image {
+                max-width: 120px !important;
+            }
+            
+            .database-container .w-full {
+                width: 90% !important;
+                margin: 0 auto;
+                padding: 20px !important;
+            }
+            
+            .status-bar-database {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .sound-control {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+                bottom: 15px;
+                right: 15px;
+            }
+            
+            .loading-container {
+                min-width: auto !important;
+                width: 90% !important;
+                padding: 30px 20px !important;
+            }
+            
+            .loading-text {
+                font-size: 0.9rem !important;
+            }
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .text-title-green {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: #00FF87;
+            text-shadow: 0 0 15px #00FF87, 0 0 30px #00FF87;
+            margin-bottom: 25px;
+            letter-spacing: 3px;
+        }
+
+        .text-glow-green {
+            background-image: linear-gradient(90deg, #00FFB3, #00C9A7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow-green 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow-green {
+            from { text-shadow: 0 0 15px #00FFB3, 0 0 30px #00FFB3; }
+            to { text-shadow: 0 0 30px #00C9A7, 0 0 45px #00C9A7; }
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            background-color: #111;
+            border: 1px solid #333;
+            color: #00FF87;
+            font-family: 'Share Tech Mono', monospace;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #00FF87;
+            box-shadow: 0 0 10px rgba(0, 255, 135, 0.3);
+        }
+
+        .input-field::placeholder {
+            color: #444;
+        }
+
+        .login-image-placeholder {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .login-image {
+            max-width: 150px;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 255, 135, 0.3);
+            border: 1px solid #00FF87;
+            transition: all 0.3s ease;
+        }
+
+        .login-image:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 135, 0.5);
+            transform: scale(1.02);
+        }
+
+        .green-theme {
+            background-color: #002211 !important;
+            color: #00FF87 !important;
+        }
+
+        .green-theme button {
+            background-color: #006400 !important;
+            color: white !important;
+        }
+
+        /* Анимация для загрузочного экрана */
+        .loading-screen {
+            background: rgba(0, 0, 0, 0.98);
+            transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
+        }
+
+        .loading-screen.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-text {
+            transition: opacity 0.3s ease;
+            font-family: 'Share Tech Mono', monospace;
+            color: #00FF87;
+            text-shadow: 0 0 5px #00FF87;
+        }
+
+        /* Стили для контейнера базы данных (ПЛАВНОЕ ПОЯВЛЕНИЕ) */
+        .database-container {
+            transition: opacity 1s ease-in-out, transform 0.8s ease-out;
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        .database-container.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .database-container .status-bar-database {
+            font-size: 0.75rem;
+            border-bottom: 1px solid #00FF87;
+        }
+
+        /* Кнопка входа */
+        .login-btn {
+            background: linear-gradient(135deg, #006400, #004400);
+            border: 1px solid #00FF87;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .login-btn:active {
+            transform: scale(0.98);
+        }
+
+        .scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                0deg,
+                transparent 0%,
+                rgba(0, 255, 135, 0) 45%,
+                rgba(0, 255, 135, 0.65) 50%,
+                rgba(0, 255, 135, 0) 55%,
+                transparent 100%
+            );
+            background-size: 100% 200%;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            z-index: 2;
+            animation: scanVertical 3s ease-in-out infinite;
+        }
+
+        @keyframes scanVertical {
+            0% {
+                background-position: 0% -100%;
+            }
+            100% {
+                background-position: 0% 200%;
+            }
+        }
+
+        .scan-overlay::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 255, 135, 0.03) 0px,
+                rgba(0, 255, 135, 0.03) 2px,
+                transparent 2px,
+                transparent 8px
+            );
+            pointer-events: none;
+        }
+
+        /* Стили для плавного появления элементов в базе данных */
+        .database-container .status-bar-database,
+        .database-container h2,
+        .database-container p,
+        .database-container button {
+            animation: fadeInUp 0.6s ease-out forwards;
+            opacity: 0;
+        }
+
+        .database-container .status-bar-database { animation-delay: 0.1s; }
+        .database-container h2 { animation-delay: 0.2s; }
+        .database-container p { animation-delay: 0.3s; }
+        .database-container button { animation-delay: 0.4s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* КНОПКА УПРАВЛЕНИЯ ЗВУКОМ */
+        .sound-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 200;
+            background: rgba(0, 17, 0, 0.8);
+            border: 1px solid #00FF87;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 24px;
+            backdrop-filter: blur(5px);
+            font-family: monospace;
+        }
+
+        .sound-control:active {
+            transform: scale(0.95);
+        }
+
+        /* Контейнер входа */
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <!-- Экран загрузки (Loading Screen) -->
+    <div class="loading-screen fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-50 hidden" id="loadingScreen">
+        <div class="text-center loading-container">
+            <p class="loading-text mb-4 opacity-0" id="loadText1">Инициализация протоколов безопасности...</p>
+            <p class="loading-text mb-4 opacity-0" id="loadText2">Проверка целостности данных...</p>
+            <p class="loading-text mb-4 opacity-0" id="loadText3">Загрузка ядра системы...</p>
+            <div class="mt-8 text-green-500 opacity-0 loading-text" id="progressPercent">[###.................] 15%</div>
+        </div>
+    </div>
+
+    <!-- КНОПКА УПРАВЛЕНИЯ ЗВУКОМ -->
+    <div class="sound-control" id="soundControl">🔈</div>
+
+    <!-- Контейнер входа (показывается изначально) -->
+    <div class="login-container flex flex-col items-center justify-center z-30 p-6" id="loginContainer">
+        <h2 class="text-title-green">ВВЕДИТЕ ДАННЫЕ</h2>
+        
+        <div class="login-image-placeholder">
+           <img src="image.png" alt="Логотип" class="login-image" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3064/3064197.png'">
+        </div>
+        
+        <form onsubmit="event.preventDefault(); authenticate();" class="space-y-4 w-full max-w-sm">
+             <input type="text" placeholder="Идентификационный номер" class="input-field" id="userId" required>
+             <input type="password" placeholder="Пароль" class="input-field" id="password" required>
+             <button type="submit" class="w-full login-btn text-white px-6 py-3 rounded-lg font-orbitron transition-colors shadow-md">
+                 Войти в систему
+             </button>
+         </form>
+     </div>
+
+    <!-- Контейнер базы данных (изначально скрыт) -->
+    <div class="database-container fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-40 hidden" id="databaseContainer">
+        <div class="w-full max-w-md p-8 bg-[#111] rounded-xl border border-[#222] shadow-xl green-theme">
+            <div class="status-bar-database flex justify-between items-center mb-8 p-3 border-b border-[#333] flex-wrap gap-2">
+                <span class="text-xs"> TERMINAL CONNECTED</span>
+                <span class="text-xs"> DATA SAVED · MEM: 128TB</span>
+                <span id="current-time-db" class="text-green-400 text-xs"></span>
+            </div>
+
+            <h2 class="text-2xl font-orbitron mb-6 text-center">CentCom Database</h2>
+            <p class="mb-6 text-sm leading-relaxed">
+                Добро пожаловать в защищённое хранилище данных,
+                <span class="text-glow-green">Сотрудник Центрального Командования.</span>
+            </p>
+            <button onclick="showDatabaseContent()" class="w-full bg-green-700 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-orbitron transition-colors shadow-md">
+                  Доступ к личному делу Э. Мунуокер
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ========== ЗВУКОВАЯ СИСТЕМА ==========
+        let audioContext = null;
+        let isSoundEnabled = true;
+        let isMusicPlaying = false;
+        let currentOscillator = null;
+        let currentGain = null;
+        let musicInterval = null;
+        
+        // Инициализация аудиоконтекста (только после взаимодействия)
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioContext;
+        }
+        
+        // Функция для воспроизведения простого звука
+        function playBeep(frequency, duration, volume = 0.15) {
+            if (!isSoundEnabled) return;
+            try {
+                const ctx = initAudioContext();
+                const oscillator = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                oscillator.frequency.value = frequency;
+                gainNode.gain.value = volume;
+                oscillator.type = 'sine';
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
+                oscillator.start();
+                oscillator.stop(ctx.currentTime + duration);
+            } catch(e) { console.log('Audio not available:', e); }
+        }
+        
+        // Звук нажатия
+        function playClickSound() {
+            playBeep(880, 0.15, 0.12);
+        }
+        
+        // Звук наведения
+        function playHoverSound() {
+            playBeep(660, 0.08, 0.08);
+        }
+        
+        // Фоновая музыка (генерируемая, работает без внешних файлов)
+        let melodyInterval = null;
+        let melodyStep = 0;
+        
+        const melody = [
+            { freq: 440, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 523.25, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 440, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 523.25, duration: 0.4, volume: 0.05 },
+            { freq: 587.33, duration: 0.4, volume: 0.05 },
+            { freq: 523.25, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 440, duration: 0.8, volume: 0.05 }
+        ];
+        
+         function startBackgroundMusic() {
+        if (!isSoundEnabled) return;
+    const audio = new Audio('background.mp3'); // путь к вашему файлу
+    audio.volume = 0.3;
+    audio.play().catch(e => console.log('Audio play failed'));
+    }
+    
+    function stopBackgroundMusic() {
+        isMusicPlaying = false;
+        // Встроенную музыку остановить сложно, просто отключаем флаг
+    }
+        // Кнопка управления звуком
+        const soundControl = document.getElementById('soundControl');
+        if (soundControl) {
+            soundControl.addEventListener('click', () => {
+                playClickSound();
+                isSoundEnabled = !isSoundEnabled;
+                if (isSoundEnabled) {
+                    soundControl.textContent = '🔊';
+                    if (audioContext && audioContext.state === 'running') {
+                        startBackgroundMusic();
+                    }
+                } else {
+                    soundControl.textContent = '🔇';
+                    stopBackgroundMusic();
+                }
+            });
+            
+            soundControl.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                soundControl.click();
+            });
+        }
+        
+        // Функция обновления времени
+        function updateTime() {
+            const timeElement = document.getElementById('current-time-db');
+            if (timeElement) {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                timeElement.innerText = ` ${hours}:${minutes}:${seconds}`;
+            }
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Функция аутентификации с анимацией прогресса
+        async function authenticate() {
+            const userId = document.getElementById('userId').value;
+            const password = document.getElementById('password').value;
+            
+            if (!userId || !password) {
+                alert('Вы агент синдиката?');
+                return;
+            }
+            
+            playClickSound();
+            
+            document.querySelector('.login-container').style.display = 'none';
+            
+            const loadingScreen = document.getElementById('loadingScreen');
+            loadingScreen.style.display = 'flex';
+            loadingScreen.classList.remove('fade-out');
+            
+            const texts = [
+                document.getElementById('loadText1'),
+                document.getElementById('loadText2'),
+                document.getElementById('loadText3'),
+                document.getElementById('progressPercent')
+            ];
+            
+            texts.forEach(text => {
+                if (text) text.style.opacity = '0';
+            });
+            
+            for (let i = 0; i < texts.length; i++) {
+                await new Promise(resolve => {
+                    setTimeout(() => {
+                        if (texts[i]) texts[i].style.opacity = '1';
+                        resolve();
+                    }, 400);
+                });
+            }
+            
+            const progressElement = document.getElementById('progressPercent');
+            const progressValues = [
+                '[###.................] 15%',
+                '[######..............] 30%',
+                '[#########...........] 45%',
+                '[############........] 60%',
+                '[###############.....] 75%',
+                '[##################..] 90%',
+                '[####################] 100%'
+            ];
+            
+            for (let i = 0; i < progressValues.length; i++) {
+                await new Promise(resolve => {
+                    setTimeout(() => {
+                        if (progressElement) progressElement.textContent = progressValues[i];
+                        resolve();
+                    }, 250);
+                });
+            }
+            
+            loadingScreen.classList.add('fade-out');
+            
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                const databaseContainer = document.getElementById('databaseContainer');
+                databaseContainer.style.display = 'flex';
+                
+                setTimeout(() => {
+                    databaseContainer.classList.add('visible');
+                }, 50);
+            }, 800);
+        }
+        
+        // Функция для отображения содержания базы данных
+        function showDatabaseContent() {
+            playClickSound();
+            alert('Данное личное дело архивировано, вы хотите продолжить?');
+            window.open("database.html", "_blank");
+        }
+        
+        // Добавляем звуки на все кликабельные элементы
+        function addSoundsToElements() {
+            const loginBtn = document.querySelector('.login-btn');
+            if (loginBtn) {
+                loginBtn.addEventListener('click', () => { playClickSound(); });
+                loginBtn.addEventListener('mouseenter', () => { playHoverSound(); });
+                loginBtn.addEventListener('touchstart', () => { playHoverSound(); });
+            }
+            
+            const dbBtn = document.querySelector('.database-container button');
+            if (dbBtn) {
+                dbBtn.addEventListener('click', () => { playClickSound(); });
+                dbBtn.addEventListener('mouseenter', () => { playHoverSound(); });
+                dbBtn.addEventListener('touchstart', () => { playHoverSound(); });
+            }
+            
+            const inputs = document.querySelectorAll('.input-field');
+            inputs.forEach(input => {
+                input.addEventListener('mouseenter', () => { playHoverSound(); });
+                input.addEventListener('click', () => { playClickSound(); });
+                input.addEventListener('touchstart', () => { playHoverSound(); });
+            });
+        }
+        
+        // Инициализация аудио после первого взаимодействия с пользователем
+        let audioInitialized = false;
+        
+        function initAudio() {
+            if (audioInitialized) return;
+            audioInitialized = true;
+            
+            const ctx = initAudioContext();
+            if (ctx.state === 'suspended') {
+                ctx.resume().then(() => {
+                    if (isSoundEnabled && !isMusicPlaying) {
+                        startBackgroundMusic();
+                    }
+                }).catch(e => console.log('Audio resume failed:', e));
+            } else {
+                if (isSoundEnabled && !isMusicPlaying) {
+                    startBackgroundMusic();
+                }
+            }
+        }
+        
+        // Обработка Enter в полях ввода
+        document.querySelectorAll('.input-field').forEach(field => {
+            field.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.querySelector('.login-btn').click();
+                }
+            });
+        });
+        
+        addSoundsToElements();
+        
+        // Запускаем аудио после первого касания/клика (важно для мобильных устройств)
+        document.body.addEventListener('click', initAudio, { once: true });
+        document.body.addEventListener('touchstart', initAudio, { once: true });
+        
+        // Для мобильных - также пробуем запустить при первом касании любых кнопок
+        const allButtons = document.querySelectorAll('button, .sound-control, .input-field');
+        allButtons.forEach(btn => {
+            btn.addEventListener('click', initAudio);
+            btn.addEventListener('touchstart', initAudio);
+        });
+    </script>
+</body>
+</html>

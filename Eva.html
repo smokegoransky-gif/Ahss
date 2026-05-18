@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CentCom Database // SOS Signal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0A0A0A, #000000);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Адаптация для мобильных устройств */
+        @media (max-width: 768px) {
+            .messages-container {
+                min-width: auto !important;
+                width: 90% !important;
+                padding: 25px 20px !important;
+            }
+            
+            .message-line {
+                font-size: 1.3rem !important;
+                margin: 15px 0 !important;
+            }
+            
+            .message-red {
+                font-size: 1.5rem !important;
+            }
+            
+            .status-bar {
+                padding: 8px 12px !important;
+                font-size: 0.6rem !important;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+            
+            .terminal-line {
+                font-size: 0.55rem !important;
+                bottom: 10px !important;
+                left: 10px !important;
+                right: 10px !important;
+            }
+            
+            .sound-control {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+                bottom: 15px;
+                right: 15px;
+            }
+        }
+
+        /* Основной экран с сообщениями */
+        .messages-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #001100 0%, #000000 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .messages-container {
+            text-align: center;
+            padding: 40px;
+            border: 2px solid #00FF87;
+            background: rgba(0, 17, 0, 0.8);
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0, 255, 135, 0.3);
+            min-width: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Сканирующий эффект для контейнера */
+        .messages-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                0deg,
+                transparent 0%,
+                rgba(0, 255, 135, 0) 45%,
+                rgba(0, 255, 135, 0.15) 50%,
+                rgba(0, 255, 135, 0) 55%,
+                transparent 100%
+            );
+            background-size: 100% 200%;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            animation: scanVertical 4s ease-in-out infinite;
+        }
+
+        @keyframes scanVertical {
+            0% { background-position: 0% -100%; }
+            100% { background-position: 0% 200%; }
+        }
+
+        .message-line {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 20px 0;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+            letter-spacing: 2px;
+        }
+
+        .message-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Стиль для обычных зелёных сообщений */
+        .message-green {
+            color: #00FF87;
+            text-shadow: 0 0 10px #00FF87, 0 0 20px #00FF87;
+        }
+
+        /* Стиль для красного ПОСТОЯННО мерцающего сообщения */
+        .message-red {
+            color: #ff0000;
+            text-shadow: 0 0 5px #ff0000, 0 0 15px #ff0000, 0 0 25px #ff0000;
+            animation: redBlink 0.8s ease-in-out infinite;
+            font-size: 2.2rem;
+        }
+
+        /* ПОСТОЯННОЕ мерцание красного цвета */
+        @keyframes redBlink {
+            0%, 100% { 
+                opacity: 1; 
+                text-shadow: 0 0 5px #ff0000, 0 0 15px #ff0000;
+                color: #ff0000;
+            }
+            50% { 
+                opacity: 0.5; 
+                text-shadow: 0 0 15px #ff0000, 0 0 30px #ff0000, 0 0 45px #ff0000;
+                color: #ff3333;
+            }
+        }
+
+        /* Постоянное мерцание для терминальной строки */
+        .terminal-line.blinking-red {
+            animation: terminalBlink 0.8s ease-in-out infinite;
+            color: #ff0000 !important;
+            opacity: 1 !important;
+        }
+
+        @keyframes terminalBlink {
+            0%, 100% { 
+                opacity: 1; 
+                text-shadow: 0 0 5px #ff0000;
+            }
+            50% { 
+                opacity: 0.6; 
+                text-shadow: 0 0 15px #ff0000;
+            }
+        }
+
+        /* Постоянное мерцание для статус-бара */
+        .status-bar.blinking-red {
+            border-bottom-color: #ff0000 !important;
+            color: #ff0000 !important;
+            animation: statusBlink 0.8s ease-in-out infinite;
+        }
+
+        @keyframes statusBlink {
+            0%, 100% { 
+                border-bottom-color: #ff0000;
+                color: #ff0000;
+            }
+            50% { 
+                border-bottom-color: #ff4444;
+                color: #ff4444;
+            }
+        }
+
+        /* Терминальная строка внизу */
+        .terminal-line {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            font-size: 0.7rem;
+            color: #00FF87;
+            opacity: 0.7;
+            text-align: center;
+            font-family: 'Share Tech Mono', monospace;
+            z-index: 101;
+            transition: all 0.3s ease;
+        }
+
+        /* Статусные индикаторы */
+        .status-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 1px solid #00FF87;
+            font-size: 0.7rem;
+            color: #00FF87;
+            z-index: 101;
+            font-family: 'Share Tech Mono', monospace;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: #00ff87;
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Красная точка статуса для режима тревоги */
+        .status-dot.red {
+            background-color: #ff0000;
+            box-shadow: 0 0 5px #ff0000;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: scale(0.9);}
+            50% { opacity: 1; transform: scale(1.2);}
+        }
+
+        /* Эффект статики */
+        .static-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: repeating-radial-gradient(circle at 50% 50%, rgba(0,255,135,0.02) 0px, rgba(0,255,135,0.02) 2px, transparent 2px, transparent 4px);
+            z-index: 102;
+        }
+
+        /* Красное свечение для всего экрана */
+        .red-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: radial-gradient(circle at center, rgba(255,0,0,0.05), transparent);
+            z-index: 103;
+            animation: redPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes redPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        /* КНОПКА УПРАВЛЕНИЯ ЗВУКОМ */
+        .sound-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 200;
+            background: rgba(0, 17, 0, 0.8);
+            border: 1px solid #00FF87;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 24px;
+            backdrop-filter: blur(5px);
+            font-family: monospace;
+        }
+
+        .sound-control:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="status-bar" id="statusBar">
+        <div><span class="status-dot" id="statusDot"></span>TERMINAL CxNxECTxD // SECxRE LxNK</div>
+        <div>ENCxYPT: GRLX--232 // SIxNAx: INTxRCEPTxD </div>
+        <div id="system-time">--:--:--</div>
+    </div>
+
+    <!-- КНОПКА УПРАВЛЕНИЯ ЗВУКОМ -->
+    <div class="sound-control" id="soundControl">🔈</div>
+
+    <!-- Экран с последовательным появлением сообщений -->
+    <div class="messages-screen" id="messagesScreen">
+        <div class="messages-container">
+            <div id="message1" class="message-line message-green">Эй, со мной всё в порядке...</div>
+            <div id="message2" class="message-line message-green">Со мной</div>
+            <div id="message3" class="message-line message-green">Всё</div>
+            <div id="message4" class="message-line message-green">В порядке...</div>
+            <!-- Пятое сообщение скрыто изначально и появится только через 5 секунд после четвёртого -->
+            <div id="message5" class="message-line message-red" style="display: none;">Спасите меня!!!</div>
+        </div>
+    </div>
+
+    <div class="terminal-line" id="terminalLine">
+        [SOS SIxNAL DxTECxED] :: DECOxING MESSxGx... :: PRIxRITY: CxITICAx
+    </div>
+
+    <div class="static-overlay"></div>
+    <div class="red-overlay" id="redOverlay" style="display: none;"></div>
+
+    <script>
+        // ========== ЗВУКОВАЯ СИСТЕМА ==========
+        let audioContext = null;
+        let isSoundEnabled = true;
+        let isMusicPlaying = false;
+        let isSirenPlaying = false;
+        let redAlertActivated = false;
+        let musicInterval = null;
+        let sirenTimeout = null;
+        
+        // Инициализация аудиоконтекста (только после взаимодействия)
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioContext;
+        }
+        
+        // Функция для воспроизведения простого звука
+        function playBeep(frequency, duration, volume = 0.15) {
+            if (!isSoundEnabled) return;
+            if (!audioContext || audioContext.state !== 'running') return;
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.frequency.value = frequency;
+                gainNode.gain.value = volume;
+                oscillator.type = 'sine';
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + duration);
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch(e) { console.log('Audio not available:', e); }
+        }
+        
+        // Звук нажатия
+        function playClickSound() {
+            playBeep(880, 0.15, 0.12);
+        }
+        
+        // Звук наведения
+        function playHoverSound() {
+            playBeep(660, 0.08, 0.08);
+        }
+        
+        // Фоновая музыка (генерируемая, работает без внешних файлов)
+        const melody = [
+            { freq: 440, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 523.25, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 440, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 523.25, duration: 0.4, volume: 0.05 },
+            { freq: 587.33, duration: 0.4, volume: 0.05 },
+            { freq: 523.25, duration: 0.4, volume: 0.05 },
+            { freq: 493.88, duration: 0.4, volume: 0.05 },
+            { freq: 440, duration: 0.8, volume: 0.05 }
+        ];
+        
+        function startBackgroundMusic() {
+        if (!isSoundEnabled) return;
+    const audio = new Audio('background.mp3'); // путь к вашему файлу
+    audio.volume = 0.3;
+    audio.play().catch(e => console.log('Audio play failed'));
+    }
+    
+    function stopBackgroundMusic() {
+        isMusicPlaying = false;
+        // Встроенную музыку остановить сложно, просто отключаем флаг
+    }
+        
+        // ПРЕРЫВИСТАЯ СИРЕНА (для красной тревоги)
+        function playSiren() {
+            if (!isSoundEnabled || isSirenPlaying) return;
+            if (!audioContext || audioContext.state !== 'running') return;
+            
+            isSirenPlaying = true;
+            let step = 0;
+            const sirenPattern = [
+                { freq: 800, duration: 0.3, volume: 0.25 },
+                { freq: 600, duration: 0.3, volume: 0.25 },
+                { freq: 800, duration: 0.3, volume: 0.25 },
+                { freq: 600, duration: 0.3, volume: 0.25 },
+                { freq: 1000, duration: 0.4, volume: 0.3 },
+                { freq: 500, duration: 0.4, volume: 0.3 },
+                { freq: 1000, duration: 0.4, volume: 0.3 },
+                { freq: 500, duration: 0.4, volume: 0.3 }
+            ];
+            
+            function playNextSiren() {
+                if (!isSoundEnabled || !isSirenPlaying) return;
+                if (!audioContext || audioContext.state !== 'running') return;
+                if (step >= sirenPattern.length) {
+                    step = 0;
+                    sirenTimeout = setTimeout(playNextSiren, 200);
+                    return;
+                }
+                const pattern = sirenPattern[step];
+                playBeep(pattern.freq, pattern.duration, pattern.volume);
+                step++;
+                sirenTimeout = setTimeout(playNextSiren, pattern.duration * 1000 + 50);
+            }
+            
+            playNextSiren();
+        }
+        
+        function stopSiren() {
+            isSirenPlaying = false;
+            if (sirenTimeout) {
+                clearTimeout(sirenTimeout);
+                sirenTimeout = null;
+            }
+        }
+        
+        // Кнопка управления звуком
+        const soundControl = document.getElementById('soundControl');
+        if (soundControl) {
+            soundControl.addEventListener('click', () => {
+                playClickSound();
+                isSoundEnabled = !isSoundEnabled;
+                if (isSoundEnabled) {
+                    soundControl.textContent = '🔊';
+                    if (audioContext && audioContext.state === 'running') {
+                        if (redAlertActivated) {
+                            playSiren();
+                        } else {
+                            startBackgroundMusic();
+                        }
+                    }
+                } else {
+                    soundControl.textContent = '🔇';
+                    stopSiren();
+                    stopBackgroundMusic();
+                }
+            });
+            
+            soundControl.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                soundControl.click();
+            });
+        }
+        
+        // Функция обновления времени
+        function updateTime() {
+            const timeElement = document.getElementById('system-time');
+            if (timeElement) {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                timeElement.textContent = `${hours}:${minutes}:${seconds}`;
+            }
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Интервалы между сообщениями
+        const delays = [1000, 1500, 1500, 1500, 2000];
+        
+        const messages = [
+            { element: document.getElementById('message1'), index: 0 },
+            { element: document.getElementById('message2'), index: 1 },
+            { element: document.getElementById('message3'), index: 2 },
+            { element: document.getElementById('message4'), index: 3 },
+            { element: document.getElementById('message5'), index: 4 }
+        ];
+
+        let accumulatedDelay = 0;
+
+        messages.forEach((msg, idx) => {
+            if (idx === 0) {
+                accumulatedDelay = delays[0];
+            } else if (idx === 1) {
+                accumulatedDelay = delays[0] + delays[1];
+            } else if (idx === 2) {
+                accumulatedDelay = delays[0] + delays[1] + delays[2];
+            } else if (idx === 3) {
+                accumulatedDelay = delays[0] + delays[1] + delays[2] + delays[3];
+            } else if (idx === 4) {
+                accumulatedDelay = delays[0] + delays[1] + delays[2] + delays[3] + delays[4];
+            }
+            
+            setTimeout(() => {
+                if (msg.element) {
+                    if (idx === 4) {
+                        msg.element.style.display = 'block';
+                        setTimeout(() => {
+                            msg.element.classList.add('visible');
+                        }, 50);
+                    } else {
+                        msg.element.classList.add('visible');
+                    }
+                    
+                    if (idx === messages.length - 1 && !redAlertActivated) {
+                        redAlertActivated = true;
+                        activateRedAlert();
+                    }
+                }
+            }, accumulatedDelay);
+        });
+
+        // Функция активации красной тревоги
+        function activateRedAlert() {
+            stopBackgroundMusic();
+            playSiren();
+            
+            const terminalLine = document.getElementById('terminalLine');
+            if (terminalLine) {
+                terminalLine.classList.add('blinking-red');
+                terminalLine.innerHTML = '⚠️ [CRITICAL ALERT] :: СПАСИТЕ МЕНЯ!!! :: GORLEX MILITARY LLC ⚠️';
+            }
+            
+            const statusBar = document.getElementById('statusBar');
+            if (statusBar) {
+                statusBar.classList.add('blinking-red');
+            }
+            
+            const statusDot = document.getElementById('statusDot');
+            if (statusDot) {
+                statusDot.classList.add('red');
+                statusDot.style.animation = 'pulse 0.8s ease-in-out infinite';
+            }
+            
+            const redOverlay = document.getElementById('redOverlay');
+            if (redOverlay) {
+                redOverlay.style.display = 'block';
+            }
+            
+            const container = document.querySelector('.messages-container');
+            if (container) {
+                container.style.borderColor = '#ff0000';
+                container.style.animation = 'borderBlink 0.8s ease-in-out infinite';
+            }
+            
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes borderBlink {
+                    0%, 100% { border-color: #ff0000; box-shadow: 0 0 30px rgba(255,0,0,0.3); }
+                    50% { border-color: #ff4444; box-shadow: 0 0 60px rgba(255,0,0,0.6); }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            const pseudoElement = document.createElement('style');
+            pseudoElement.textContent = `
+                .messages-container::before {
+                    background: linear-gradient(
+                        0deg,
+                        transparent 0%,
+                        rgba(255, 0, 0, 0) 45%,
+                        rgba(255, 0, 0, 0.35) 50%,
+                        rgba(255, 0, 0, 0) 55%,
+                        transparent 100%
+                    ) !important;
+                }
+            `;
+            document.head.appendChild(pseudoElement);
+        }
+
+        // Эффект глитча
+        setTimeout(() => {
+            const screen = document.querySelector('.messages-screen');
+            if (screen) {
+                setInterval(() => {
+                    const glitch = Math.random() > 0.95;
+                    if (glitch && redAlertActivated) {
+                        screen.style.opacity = '0.97';
+                        setTimeout(() => {
+                            screen.style.opacity = '1';
+                        }, 50);
+                    }
+                }, 200);
+            }
+        }, 10000);
+        
+        // Инициализация аудио после первого взаимодействия с пользователем
+        let audioInitialized = false;
+        
+        function initAudio() {
+            if (audioInitialized) return;
+            audioInitialized = true;
+            
+            const ctx = initAudioContext();
+            if (ctx.state === 'suspended') {
+                ctx.resume().then(() => {
+                    if (isSoundEnabled && !redAlertActivated) {
+                        startBackgroundMusic();
+                    } else if (isSoundEnabled && redAlertActivated) {
+                        playSiren();
+                    }
+                }).catch(e => console.log('Audio resume failed:', e));
+            } else {
+                if (isSoundEnabled && !redAlertActivated) {
+                    startBackgroundMusic();
+                } else if (isSoundEnabled && redAlertActivated) {
+                    playSiren();
+                }
+            }
+        }
+        
+        // Добавляем звуки на кликабельные элементы
+        function addSoundsToElements() {
+            const soundBtn = document.getElementById('soundControl');
+            if (soundBtn) {
+                soundBtn.addEventListener('click', () => { playClickSound(); });
+                soundBtn.addEventListener('touchstart', () => { playHoverSound(); });
+            }
+        }
+        
+        // Инициализация
+        document.body.addEventListener('click', initAudio, { once: true });
+        document.body.addEventListener('touchstart', initAudio, { once: true });
+        addSoundsToElements();
+    </script>
+</body>
+</html>

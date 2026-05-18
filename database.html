@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>NT-TERM // ЭВА МУНУОКЕР</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --nt-primary: #00ff87;
+        --nt-secondary: #001100;
+        --nt-border: #002211;
+        --nt-highlight: #004400;
+        --nt-alert: #ff0000;
+        --transition-speed: 0.5s;
+    }
+
+    * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        font-family: 'Share Tech Mono', monospace;
+        background-color: var(--nt-secondary);
+        color: var(--nt-primary);
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        position: relative;
+    }
+
+    /* ========== ДОБАВЛЕНА АДАПТАЦИЯ ДЛЯ ТЕЛЕФОНОВ ========== */
+    @media (max-width: 768px) {
+        .loading-container {
+            min-width: auto !important;
+            width: 90% !important;
+            padding: 30px 20px !important;
+        }
+        .loading-text { font-size: 0.9rem !important; }
+        .sound-control { width: 40px !important; height: 40px !important; font-size: 20px !important; bottom: 15px !important; right: 15px !important; }
+        .sound-control:hover { transform: none; }
+        .main-interface { flex-direction: column !important; }
+        aside.sidebar {
+            width: 100% !important;
+            border-right: none !important;
+            border-bottom: 1px solid var(--nt-border) !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            justify-content: center !important;
+            gap: 15px !important;
+            padding: 15px !important;
+        }
+        .profile-info { width: auto !important; border-bottom: none !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
+        .nav-buttons { flex-direction: row !important; flex-wrap: wrap !important; justify-content: center !important; width: auto !important; }
+        .nav-button { width: auto !important; min-width: 120px !important; font-size: 0.7rem !important; text-align: center !important; }
+        .avatar-box { width: 100px !important; height: 100px !important; margin-bottom: 0 !important; }
+        .profile-name { font-size: 1rem !important; }
+        .profile-role { font-size: 0.7rem !important; }
+        main.content-area { padding: 15px !important; }
+        .content-section h2 { font-size: 1.2rem !important; margin-bottom: 15px !important; }
+        .content-section p { font-size: 0.8rem !important; padding: 6px 10px !important; }
+        .continue-btn { font-size: 1rem !important; padding: 10px 20px !important; }
+        .modal-content { padding: 20px !important; width: 95% !important; }
+        .modal-content p { font-size: 0.8rem !important; }
+        .modal-content h3 { font-size: 1.1rem !important; }
+        header.header { flex-direction: column !important; gap: 5px !important; text-align: center !important; }
+        .header-left, .header-right { width: 100% !important; text-align: center !important; }
+        footer.footer { flex-direction: column !important; gap: 5px !important; text-align: center !important; font-size: 0.6rem !important; }
+        .awards-list li { font-size: 0.75rem !important; padding: 4px 8px !important; }
+        .awards-list li::before { display: none; }
+        .avatar-link:hover::after { display: none; }
+    }
+
+    @media (max-width: 480px) {
+        .nav-button { min-width: 100px !important; font-size: 0.65rem !important; padding: 6px 8px !important; }
+        .avatar-box { width: 80px !important; height: 80px !important; }
+        .profile-name { font-size: 0.85rem !important; }
+        .continue-btn { font-size: 0.9rem !important; padding: 8px 16px !important; }
+    }
+    /* ========== КОНЕЦ АДАПТАЦИИ ========== */
+
+    /* ЗАГРУЗОЧНЫЙ ЭКРАН */
+    .loading-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(ellipse at center, #001100 0%, #000000 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        transition: opacity 1.2s ease-in-out, visibility 1.2s ease-in-out;
+    }
+
+    .loading-screen.fade-out {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .loading-container {
+        text-align: center;
+        padding: 40px;
+        border: 2px solid var(--nt-primary);
+        background: rgba(0, 17, 0, 0.8);
+        backdrop-filter: blur(5px);
+        border-radius: 20px;
+        box-shadow: 0 0 50px rgba(0, 255, 135, 0.3);
+        min-width: 500px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .loading-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(0deg, transparent 0%, rgba(0, 255, 135, 0) 45%, rgba(0, 255, 135, 0.15) 50%, rgba(0, 255, 135, 0) 55%, transparent 100%);
+        background-size: 100% 200%;
+        background-repeat: no-repeat;
+        pointer-events: none;
+        animation: scanVertical 4s ease-in-out infinite;
+    }
+
+    @keyframes scanVertical {
+        0% { background-position: 0% -100%; }
+        100% { background-position: 0% 200%; }
+    }
+
+    .loading-text {
+        font-family: 'Share Tech Mono', monospace;
+        color: var(--nt-primary);
+        text-shadow: 0 0 5px var(--nt-primary);
+        transition: opacity 0.3s ease;
+        opacity: 0;
+        margin-bottom: 15px;
+        font-size: 1.1rem;
+    }
+
+    .loading-progress {
+        margin-top: 25px;
+        color: var(--nt-primary);
+        font-family: 'Share Tech Mono', monospace;
+        letter-spacing: 2px;
+    }
+
+    /* КНОПКА УПРАВЛЕНИЯ ЗВУКОМ */
+    .sound-control {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 100;
+        background: rgba(0, 17, 0, 0.8);
+        border: 1px solid var(--nt-primary);
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 24px;
+        backdrop-filter: blur(5px);
+    }
+
+    .sound-control:active {
+        transform: scale(0.95);
+    }
+
+    /* ОСНОВНОЙ КОНТЕЙНЕР (ИЗНАЧАЛЬНО СКРЫТ) */
+    .console-frame {
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        background-color: var(--nt-secondary);
+        color: var(--nt-primary);
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
+    }
+
+    .console-frame.visible {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    header.header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        background-color: var(--nt-secondary);
+        border-bottom: 1px solid var(--nt-border);
+        flex-shrink: 0;
+    }
+
+    .nt-logo {
+        font-weight: bold;
+        margin-right: 15px;
+    }
+
+    #system-clock {
+        letter-spacing: 1px;
+    }
+
+    .main-interface {
+        display: flex;
+        flex-grow: 1;
+        min-height: 0;
+    }
+
+    aside.sidebar {
+        width: 280px;
+        background-color: var(--nt-secondary);
+        padding: 20px;
+        border-right: 1px solid var(--nt-border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow-y: auto;
+        flex-shrink: 0;
+    }
+
+    .avatar-link {
+        display: block;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .avatar-box {
+        position: relative;
+        width: 180px;
+        height: 180px;
+        margin-bottom: 20px;
+        border: 2px solid var(--nt-primary);
+        box-shadow: 0 0 15px rgba(0, 255, 135, 0.3);
+        background-color: #001100;
+        cursor: pointer;
+        transition: box-shadow 0.3s ease;
+        overflow: hidden;
+    }
+
+    .avatar-box:hover {
+        box-shadow: 0 0 25px rgba(0, 255, 135, 0.6);
+        transform: scale(1.02);
+    }
+
+    .avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: grayscale(100%) brightness(1.0) contrast(100%) sepia(50%) hue-rotate(70deg) saturate(300%);
+        transition: filter 0.3s ease;
+    }
+
+    .avatar-box:hover .avatar-img {
+        filter: grayscale(100%) brightness(1.5) contrast(100%) sepia(50%) hue-rotate(70deg) saturate(400%);
+    }
+
+    .scan-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(0deg, transparent 0%, rgba(0, 255, 135, 0) 45%, rgba(0, 255, 135, 0.65) 50%, rgba(0, 255, 135, 0) 55%, transparent 100%);
+        background-size: 100% 200%;
+        background-repeat: no-repeat;
+        pointer-events: none;
+        z-index: 2;
+        animation: scanVertical 3s ease-in-out infinite;
+    }
+
+    .scan-overlay::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: repeating-linear-gradient(0deg, rgba(0, 255, 135, 0.03) 0px, rgba(0, 255, 135, 0.03) 2px, transparent 2px, transparent 8px);
+        pointer-events: none;
+    }
+
+    .profile-info {
+        text-align: center;
+        margin-bottom: 25px;
+        width: 100%;
+        border-bottom: 1px solid var(--nt-border);
+        padding-bottom: 15px;
+    }
+
+    .profile-name {
+        font-size: 1.3em;
+        font-weight: bold;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+    }
+
+    .profile-role {
+        font-size: 0.8em;
+        opacity: 0.8;
+        font-style: italic;
+    }
+
+    .nav-buttons {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .nav-button {
+        padding: 10px 12px;
+        background-color: transparent;
+        border: 1px solid var(--nt-border);
+        color: var(--nt-primary);
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: left;
+        letter-spacing: 0.5px;
+    }
+
+    .nav-button:hover {
+        background-color: rgba(0, 255, 135, 0.15);
+        border-color: var(--nt-primary);
+        text-shadow: 0 0 3px var(--nt-primary);
+    }
+
+    .nav-button.active {
+        background-color: var(--nt-highlight);
+        border-left: 4px solid var(--nt-primary);
+    }
+
+    main.content-area {
+        flex-grow: 1;
+        padding: 25px;
+        overflow-y: auto;
+        background: radial-gradient(circle at 20% 30%, rgba(0, 30, 0, 0.4), #000c00);
+    }
+
+    .content-section {
+        display: none;
+        opacity: 0;
+        transition: opacity var(--transition-speed) ease-in-out;
+    }
+
+    .content-section.active {
+        display: block;
+        opacity: 1;
+        animation: contentGlow 0.6s ease-out;
+    }
+
+    @keyframes contentGlow {
+        0% { opacity: 0; text-shadow: 0 0 0px transparent; }
+        100% { opacity: 1; text-shadow: 0 0 2px rgba(0, 255, 135, 0.3); }
+    }
+
+    .fade-in {
+        animation: textFade 0.4s forwards;
+        opacity: 0;
+    }
+
+    @keyframes textFade {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .content-section h2 {
+        border-left: 4px solid var(--nt-primary);
+        padding-left: 15px;
+        margin-top: 0;
+        margin-bottom: 25px;
+        font-weight: normal;
+        letter-spacing: 2px;
+    }
+
+    .content-section p {
+        line-height: 1.6;
+        background: rgba(0, 20, 0, 0.4);
+        padding: 8px 12px;
+        margin: 8px 0;
+        border-radius: 2px;
+        border-bottom: 1px solid rgba(0, 255, 135, 0.2);
+    }
+
+    /* Стиль для списка наград */
+    .awards-list {
+        list-style: none;
+        padding-left: 20px;
+        margin: 10px 0;
+    }
+
+    .awards-list li {
+        line-height: 1.6;
+        background: rgba(0, 20, 0, 0.4);
+        padding: 6px 12px;
+        margin: 6px 0;
+        border-radius: 2px;
+        border-left: 3px solid var(--nt-primary);
+        border-bottom: 1px solid rgba(0, 255, 135, 0.2);
+        position: relative;
+    }
+
+    .awards-list li::before {
+        content: "";
+        position: absolute;
+        left: -15px;
+        top: 6px;
+        font-size: 0.9rem;
+    }
+
+    /* Стиль для кликабельного слова */
+    .clickable-word {
+        color: var(--nt-primary);
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-color: var(--nt-primary);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 4px;
+        transition: all 0.3s ease;
+        font-weight: bold;
+    }
+
+    .clickable-word:hover {
+        text-shadow: 0 0 8px var(--nt-primary);
+        text-decoration-color: var(--nt-alert);
+        transform: scale(1.05);
+        display: inline-block;
+    }
+
+    /* МОДАЛЬНОЕ ОКНО */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .modal-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .modal-content {
+        background: linear-gradient(135deg, #001a00, #000d00);
+        border: 2px solid var(--nt-primary);
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 600px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+        position: relative;
+        box-shadow: 0 0 50px rgba(0, 255, 135, 0.3);
+        transform: scale(0.9);
+        transition: transform 0.4s ease;
+    }
+
+    .modal-overlay.active .modal-content {
+        transform: scale(1);
+    }
+
+    .modal-content h3 {
+        color: var(--nt-primary);
+        font-family: 'Share Tech Mono', monospace;
+        border-left: 4px solid var(--nt-primary);
+        padding-left: 15px;
+        margin-bottom: 20px;
+    }
+
+    .modal-content p {
+        line-height: 1.6;
+        margin: 15px 0;
+        color: #00cc77;
+    }
+
+    .close-modal {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+        cursor: pointer;
+        color: var(--nt-primary);
+        transition: all 0.3s ease;
+    }
+
+    .close-modal:hover {
+        color: var(--nt-alert);
+        text-shadow: 0 0 10px var(--nt-alert);
+        transform: scale(1.1);
+    }
+
+    .modal-content::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .modal-content::-webkit-scrollbar-track {
+        background: #001a00;
+    }
+
+    .modal-content::-webkit-scrollbar-thumb {
+        background: var(--nt-primary);
+        border-radius: 3px;
+    }
+
+    .continue-button-container {
+        display: flex;
+        justify-content: center;
+        margin: 20px 0;
+    }
+
+    .continue-btn {
+        background: linear-gradient(135deg, #006400, #004400);
+        border: 2px solid var(--nt-primary);
+        color: var(--nt-primary);
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 1.2rem;
+        font-weight: bold;
+        padding: 12px 30px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        box-shadow: 0 0 15px rgba(0, 255, 135, 0.3);
+    }
+
+    .continue-btn:hover {
+        background: linear-gradient(135deg, #008000, #006400);
+        box-shadow: 0 0 25px rgba(0, 255, 135, 0.6);
+        transform: scale(1.05);
+        text-shadow: 0 0 5px var(--nt-primary);
+    }
+
+    .hidden-content {
+        display: none;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        margin-top: 20px;
+        padding: 15px;
+        background: rgba(0, 20, 0, 0.6);
+        border: 1px solid var(--nt-primary);
+        border-radius: 8px;
+    }
+
+    .hidden-content.visible {
+        display: block;
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .hidden-content p {
+        border-left: 3px solid var(--nt-alert);
+        background: rgba(30, 0, 0, 0.3);
+    }
+
+    .warning-text {
+        color: var(--nt-alert);
+        text-shadow: 0 0 5px var(--nt-alert);
+    }
+
+    footer.footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 15px;
+        background-color: #000a00;
+        border-top: 1px solid var(--nt-border);
+        font-size: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .status-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background-color: var(--nt-primary);
+        border-radius: 50%;
+        margin-right: 8px;
+        box-shadow: 0 0 5px var(--nt-primary);
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 0.4; transform: scale(0.9);}
+        50% { opacity: 1; transform: scale(1.2);}
+    }
+
+    ::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #001a00;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--nt-primary);
+        border-radius: 3px;
+    }
+
+    .avatar-link:hover::after {
+        content: "Перейти к профилю Евы";
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #001100;
+        color: #00ff87;
+        padding: 4px 8px;
+        border: 1px solid #00ff87;
+        font-size: 10px;
+        white-space: nowrap;
+        z-index: 10;
+        pointer-events: none;
+    }
+</style>
+</head>
+<body>
+
+<!-- ЗАГРУЗОЧНЫЙ ЭКРАН -->
+<div class="loading-screen" id="loadingScreen">
+    <div class="loading-container">
+        <p class="loading-text" id="loadText1">Инициализация защищённого терминала...</p>
+        <p class="loading-text" id="loadText2">Проверка шифровальных ключей...</p>
+        <p class="loading-text" id="loadText3">Установка защищённого соединения...</p>
+        <p class="loading-text" id="loadText4">Загрузка личного дела сотрудника...</p>
+        <div class="loading-progress" id="progressPercent">[###.................] 15%</div>
+    </div>
+</div>
+
+<!-- КНОПКА УПРАВЛЕНИЯ ЗВУКОМ -->
+<div class="sound-control" id="soundControl">🔈</div>
+
+<!-- МОДАЛЬНОЕ ОКНО -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-content">
+        <span class="close-modal" id="closeModal">&times;</span>
+        <h3>Беседа при трудоустройстве в NanoTrasen</h3>
+        <p><strong>Дата проведения:</strong> 22.11.3023</p>
+        <p><strong>Психолог:</strong> Доктор Елена Воробьева, отдел кадров NanoTrasen</p>
+        <p><strong>Опрашиваемый:</strong> Эва Мунуокер </p>
+        <p><strong>Цель беседы:</strong> Оценка психологической пригодности кандидата для работы на должности медицинского работника станции.</p>
+        <p><strong>ФРАГМЕНТ ЗАПИСИ</strong></p>
+        <p>Эва Мунуокер: эта пимпочка так и будет моргать во время разговора? </p>
+        <p>Елена Воробьева: это запись, которую необходимо вести, поэтому потерпите, пожалуйста. </p>
+        <p>Эва: славно (со вздохом). </p>
+        <p>Воробьева: итак, Эва. Как и любого другого сотрудника корпорации, я обязана вас опросить. Вы готовы ответить на несколько моих вопросов? </p>
+        <p>Эва: ну готова. </p>
+        <p>Воробьева: хорошо. Начнём с простого. Как вы настроены работать в нашей корпорации?</p>
+        <p>Эва: никак, будь возможность, я бы сюда не приходила.</p>
+        <p>Воробьева: гм… Вам больше нравится ваша прежняя работа? Кем вы работали? </p>
+        <p>Эва: военным врачом, и да, меня это очень даже устраивало. </p>
+        <p>Воробьева: у вас остались ещё какие-то контакты с теми, с кем вы служили? </p>
+        <p>Эва: естественно, я поддерживаю хоть какую-то связь. </p>
+        <p>Воробьева: думаю для вас не секрет, что Горлекс — преступная организация. При необходимости, вы готовы оказать содействие в поиске или поимке преступников? </p>
+        <p>Эва: я не уверена, что готова предать своих друзей. </p>
+        <p>Воробьева: (шёпотом) вы же понимаете, что скорее всего придётся? Иначе над вами будет усиленный контроль, если вы не продемонстрируете свою преданность корпорации.</p>
+        <p>Воробьева: (перелистывает листы бумаги) согласно договору, ваш контракт будет длиться ровно пять лет, в течении этого времени вы сможете подниматься по карьерной лестнице. Но прежде вы обязаны пройти курс отдела службы безопасности и медицинского отдела. Он будет недолгий… </p>
+        <p>Эва: А после этого?</p>
+        <p>Воробьева: после этого вы будете работать в должности бригмедика на станции, куда вас распределят. Нам известно, что ваш брат также работает на НаноТрейзен. </p>
+        <p>Эва: при возможности, я бы хотела быть рядом с ним (чешет затылок) </p>
+        <p>Воробьева: тогда придётся оказать услугу перед корпорацией и быть преданным сотрудником. </p>
+        <p>(Эва вздохнула)</p>
+        <p>...</p>
+        <p>Воробьева: как вы считаете, захотите ли вы продолжить контракт после его окончания? </p>
+        <p>Эва: ни за что, нет.  </p>
+        <p>Воробьева: досадно, очень. Но ладно. Скажите, кто для вас сейчас самый дорогой человек?</p>
+        <p>Эва: (пауза) мой папа, больше никто.</p>
+        <p>Воробьева: с чем связан такой долгий ответ? Извините, если сильно давл... </p>
+        <p>Эва: (перебивая) потому что он сделал всё, чтобы я была в безопасности, а я оказалась тут.</p>
+        <p>Воробьева: что ж. Вы, правда, крайне дорогой и приятный человек</p>
+        <p>Эва: крайне, блин, приятно...</p>
+        <p><strong>Результаты собеседования:</strong></p>
+        <p>Эва Мунуокер продемонстрировала высокий уровень стрессоустойчивости и профессионализма в медицинской сфере. Кандидат имеет богатый опыт работы в экстренных ситуациях, включая опыт боевых действий. Отмечена склонность к самопожертвованию ради спасения других, что может быть как преимуществом, так и потенциальным риском.</p>
+        <p>В ходе беседы кандидат была сдержана, на личные вопросы отвечала кратко. Открыто заявила о наличии посттравматического стрессового расстройства (ПТСР), связанного с военными действиями, но заверила, что это не влияет на её профессиональные качества.</p>
+        <p>Лояльность к корпорации на момент собеседования оценена в 75.2%. Рекомендована к работе с ограничениями на доступ к особо важной корпоративной тайне.</p>
+        <p><strong>Заключение:</strong> Допущена к работе в должности бригмедика. Рекомендован регулярный мониторинг психоэмоционального состояния.</p>
+        <p style="color: var(--nt-alert); margin-top: 20px;"><strong>⚠️ КОНФИДЕНЦИАЛЬНО ⚠️</strong><br>Данная запись является собственностью NanoTrasen и не подлежит разглашению третьим лицам.</p>
+    </div>
+</div>
+
+<!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+<div class="console-frame" id="mainInterface">
+    <header class="header">
+        <div class="header-left">
+            <span class="nt-logo">NANOTRASEN // SECURE TERMINAL</span>
+            <span id="system-clock">--:--:--</span>
+        </div>
+        <div class="header-right">
+            ID: 165-SentCom <span style="color:var(--nt-alert)">[RESTRICTED]</span>
+        </div>
+    </header>
+
+    <div class="main-interface">
+        <aside class="sidebar">
+            <a href="Eva.html" class="avatar-link" title="">
+                <div class="avatar-box">
+                     <img src="brigmedic.png" class="avatar-img" alt="Avatar">
+                     <div class="scan-overlay"></div>
+                </div>
+            </a>
+            <div class="profile-info">
+                <div class="profile-name">ЭВА МУНУОКЕР</div>
+                <div class="profile-role">ДОЛЖНОСТЬ НЕАКТИВНА</div>
+                <div class="profile-role" style="font-size:0.7rem">ПРОПАВШАЯ БЕЗ ВЕСТИ</div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="nav-button active" data-target="#personal-data">ПЕРСОНАЛЬНЫЕ ДАННЫЕ</button>
+                <button class="nav-button" data-target="#childhood">ДЕТСТВО</button>
+                <button class="nav-button" data-target="#military-academy">УЧАСТИЕ В GORLEX SECURITIES LLC</button>
+                <button class="nav-button" data-target="#lawyer-work">ПЕРЕВОД В NANOTRASEN</button>
+                <button class="nav-button" data-target="#internal-agent">КАРЬЕРА В КОРПОРАЦИИ</button>
+                <button class="nav-button" data-target="#nanotrasen-academy">СЛУЖБА В ЦЕНТРАЛЬНОМ КОМАНДОВАНИИ И ДАЛЬНЕЙШАЯ КАРЬЕРА</button>
+                <button class="nav-button" data-target="#central-station">БУДУЩЕЕ ЭВЫ МУНУОКЕР</button>
+                <button class="nav-button" data-target="#psych-analysis">ПСИХОЛОГИЧЕСКИЙ АНАЛИЗ (УСТАР.)</button>
+            </div>
+        </aside>
+
+        <main class="content-area">
+            <div class="content-section active" id="personal-data">
+                <h2 class="fade-in">ПЕРСОНАЛЬНЫЕ ДАННЫЕ</h2>
+                <p class="fade-in"><strong>Имя:</strong> Эва</p>
+                <p class="fade-in"><strong>Фамилия:</strong> Мунуокер</p>
+                <p class="fade-in"><strong>Дата рождения:</strong> 21.07.2995</p>
+                <p class="fade-in"><strong>Возраст:</strong> 30 лет</p>
+                <p class="fade-in"><strong>Пол:</strong> Женский</p>
+                <p class="fade-in"><strong>Место рождения:</strong> Объединенные Планеты Земли, Луна, город Римта</p>
+                <p class="fade-in"><strong>Раса:</strong> Человек</p>
+                <p class="fade-in"><strong>Должность:</strong> Персональный врач владельца корпорации</p>
+                <p class="fade-in"><strong>Брак:</strong> отсутствует</p>
+                <p class="fade-in"><strong>Статус:</strong> PKIA (Предположительно погибшая в боевых действиях)</p>
+                <p class="fade-in"><strong>Рост:</strong> 164 см</p>
+                <p class="fade-in"><strong>Вес:</strong> 65 кг</p>
+                <p class="fade-in"><strong>Код доступа:</strong> [REDACTED: CENTCOM-12]</p>
+            </div>
+
+            <div class="content-section" id="childhood">
+                <h2 class="fade-in">ДЕТСТВО</h2>
+                <p class="fade-in">«Да, Мунуокер! — ходила по Луне» — Эва в школе, 3011 г.</p> 
+                <p class="fade-in">Когда в семье Мунуокеров появилась старшая дочь, она сразу была одарена заботой и чем-то необычным. Долгожданное появление на свет 21 июля 2995 года было настоящим праздником, но только в узком кругу людей. И хоть эта семья и носила говорящее имя «Ходящий по Луне», они не выделялись чем-то особенным. Эва родилась в ОПЗ на Луне в городе Римта. Отец – Август Мунуокер-Старший, работал инженером в небольшой компании и делал премиальные шаттлы на заказ. Он не был учредителем этой компании, и получал не баснословные деньги на то время. Мать же, была санитаром в столичной больнице, а ранее работала парамедиком. Быт в семье сильно повлиял на юную Эву. К восьми годам, в их семье происходит пополнение — рождается сын, Август Мунуокер-Младший. Эва уделяла брату особый интерес и заботу, будучи старшей сестрой. Во время обучения в школе, юная девушка была довольно скромна, и училась без усилий, уделяя время чтению всяких приключенческих книг и документов. Так, она узнала, что её фамилия происходит от Нила Армстронга, которого очень почитают на Луне, как человека, ступившего на эту землю впервые. Так или иначе, это были лишь косвенные доказательства.</p>
+                <p class="fade-in">Окончив школу в 3013, Эва не знала, куда идти дальше. Отец давал полную свободу выбора, а мать настаивала на медицинском. Куда девушка и поступила, правда, лишь благодаря небольшим связям её матери. В том же году она интересуется НаноТрейзен, всё потому, что её младший брат начинает восхвалять эту корпорацию и заявляет, что работать в ней его будущая мечта. Вторая половина 3014 года стала переломной для многих семей, это коснулось и Эвы. Когда восстание было поднято, 14 июля 3014 года в столичную больницу начало поступать сотни раненых солдат Лунного дозора. Всё потому, что их форт и несколько шаттлов были атакованы. Пусть Эва и не была полноценным врачом, но она добровольно стала помогать в больнице и применяла все свои знания. Так продолжалось несколько дней, и среди раненых были уже не только жители Луны, но и других планет, отрядов, армий. Девушка не праздновала своего дня рождения, а провела тот день в больнице. Всё это запустило в психике Эву точку невозврата. Когда глаза открываются, и ты «влетаешь» в этот мир. Мир, который жесток. Через некоторое время отец Эвы добровольно-принудительно уходит в лунный дозор. Начался новый этап жизни.</p>
+            <p class="fade-in">Примечательно, что именно период до 3014 Эва Мунуокер практически не разглашает, ни в личных разговорах, нии на собеседованиях. Частичная причина тому: отсутствие должного воспитания со стороны родителей. Со слов некоторых близких девушке людей, зачастую, её воспитанием занимался дед по отцовской линии.</p> 
+             <p class="fade-in">Эва Мунуокер крайне редко делится подробностями своей семьи, считая её "классической" и "непримечательной". В том числе, неизвестно, поддерживает ли связь девушка с кем-то до своего вступления в частную военную компанию.</p> 
+            </div>
+
+            <div class="content-section" id="military-academy">
+                <h2 class="fade-in">УЧАСТИЕ В GORLEX SECURITIES LLC</h2>
+                <p class="fade-in">«Люблю большие пушки» — Эва в казарме Gorlex Securities LLC. 3015 г.</p>
+                <p class="fade-in">Тяжёлое положение не только в семье, но и на самой Луне, заставило задуматься Эве о полноценной работе. Денег начинало не хватать, особенно с уходом отца. Недолго думая, она подписывает контракт с Gorlex Securities LLC, которые в то время брали врачей с распростёртыми объятиями. И хоть само ОПЗ не желало иметь никаких дел с частной военной компанией, управление Луны часто сотрудничало с наёмниками и делилась опытом ведения боя. Получив часть денег по контракту, Эва отправляет эти деньги своей семье и покидает пустынную холодную Луну. С этого момента и начинает зарождаться интерес Эвы к военной службе. Уже будучи на собеседовании в НаноТрейзен, про этот период времени она говорила просто: «я действительно не знала куда ввязываюсь. Хотя я особо и не думала. Спросили: врачом будешь? Буду. Дали бумаги, подпись тут, тут, тут и всё — ваши деньги». Она больше узнает о военной тематике, оружии и конфликтах. Девушка не стояла на месте, и продолжала развиваться в сфере медицины, служа в медицинской роте. Так, спустя несколько лет ей предлагают вступить в разведку на уникальную должность военврача. Уникальная была потому, что ранее об этом попросту не задумывались в рядах Gorlex. Под предлогом эксперимента она попадает на передовую, но прежде проходит срочную службу. В этот момент пристрастилась к курению. Во время службы она всё внимание уделяла брату и его благополучии, но из-за конфликтов вытекают большие проблемы. Август Младший остался без базового образования, хоть и остался с мечтой попасть в НТ.</p>
+                <p class="fade-in">Стоит отметить, что в этот период времени, военврач совершает первое убийство, чем делится в личном дневнике. На личной беседе Эва Мунуокер говорила:"Я вспонимаю, как писала ту запись, ну, у себя в дневник. Знаете...Руки до сих пор иногда трясутся, хотя прошло, сколько уже...".</p>
+               <p class="fade-in">Эва Мунуокер нередко выполняла боевые задачи на территории СССП. Задачи включали в себя устранение высокопставленных лиц, а также наведения порядка на мятежных планетах. Именно в этот период девушка получает первую травму: ножевое ранение в область груди. Имея большой интерес к окружающему миру, Эва Мунуокер изучает русский язык на базовом уровне. После спецопераций на территории СССП, военврач оказывала помощь силам ОПЗ в системе Лаверн и Эсмерия. Пристрастилась к чтению книг.</p>
+              <p class="fade-in">Ещё многие годы Эва продлевала контракт с ЧВК (более подробно о данном периоде читайте в личном дневнике), сначала ради денег, потом ради удовольствия. Заработав репутацию хорошего врача и достойного товарища, она начинает обретать друзей, чего ранее избегала. Служба становится для Эвы каждодневной порцией адреналина и веселья, до тех пор, пока её разведывательный шаттл не был критично подбит в атмосфере планеты Маргарита, СССП. К сожалению, из-за мгновенной потери связи с союзными отрядами и растерянности экипажа, Эва, наряду с другими солдатами, была вынуждена на протяжении двух суток оставаться в тылу противника до прибытия основных сил. За это время некоторые раненые погибли, а сама Эва была ранена случайным партизаном. Пуля по касательной задела правый глаз военврача, в следствии чего, она долгое время носила бинты на голове. Основные силы ЧВК приняли решении почтить память «погибших» товарищей: они выцарапали имена каждого члена экипажа на своих шаттлах, с датой их пропажи. В их числе была и Эва Мунуокер, погибшая «в боях за независимость планеты».</p>
+              <p class="fade-in">На данный момент доступ к личному дневнику Эвы Мунуокер ограничен, цифорвые копии отсутствуют.</p>
+            </div>
+
+            <div class="content-section" id="lawyer-work">
+                <h2 class="fade-in">ПЕРЕВОД В NANOTRASEN</h2>
+                <p class="fade-in">«Да на меня плевать! Труп тащи!» — Эва во время эвакуации с подбитого шаттла. 3020 г.</p>
+                <p class="fade-in">Раны Эвы хватило, чтобы ей утвердили возвращение домой, но она упорно отказывалась. Только лишь спустя несколько дней она узнает, что отец был демобилизован. Быстро собрав вещи, она соглашается и отправляется на Луну. Наблюдая издали на родной дом, она почувствовала холод и тоску, но в тоже время и уют. Казалось, что здесь ей и место. Дома её ждали многие знакомые, которым она когда-то помогала в больнице. Но только не отец. Мунуокер-Старший уже не был таким, как прежде. Он был молчалив, в глазах виднелась боль и сострадание. И даже когда он улыбался, это выглядело так, будто он преступник, которого ждёт повешенье. И Эва прекрасно понимала отца. Ей тоже не были привычны эти обычные, мирные моменты жизни. Между Эвой и отцом завязался небольшой разговор, который пытался донести ей, что ничего уже не будет прежним. Несколько недель проходят в кругу семьи. Перед повторным отъездом, она оставляет крупную часть денег дома и прочие безделушки. Вернувшись в боевые действия, она почувствовала себя так, словно судьба желала здесь её видеть.</p>
+                <p class="fade-in">Спустя ещё год, в 3022 году, она набивает татуировку в виде змеи на ноге, в честь своей роты и ЧВК в целом. Всё в том же году она активно вливается в коллектив более элитных бойцов. Девушка узнает о преступной группировке Синдикат, которые также имели дела с Gorlex Securities LLC. Благодаря обмену технологиями, Эва познаёт устройства Синдиката: Аплинк, запрещённые импланты, вооружение и прочее. Находясь в горячих точках, Эва дистанционно помогает брату начать устройство в НТ, и к концу 3022 года ему это удаётся. Мунуокер-Младший, в должности уборщика, был нанят корпорацией, отчего мечта всей его жизни исполнилась.</p>
+                <p class="fade-in">«Всё, что я чувствую после выстрела — это отдачу» — Эва, будучи на лекции в НТ.</p>
+                <p class="fade-in">Сотрудничество Gorlex Securities LLC и ОПЗ никогда не афишировалось. К тому же, спустя много лет, доля государственных контрактов сильно упала. В числе некоторых контрактов ОПЗ оставались полноценные выкупы наёмников на бессрочный срок. Та же участь постигла и с Эвой. В 3023 году ей было предложено место на космической станции НаноТрейзен в должности Медицинского работника Брига. Несмотря на сильные разногласия между частной военной компанией и НаноТрейзен, вторые сами предложили ей эту должность. И всё было бы неплохо, если бы не тот факт, что с данного предложения она не получит ни копейки. Она резко негативно отнеслась к такому разговору и дала отказ не только из-за личных разногласий, но и отсутствия выгоды. И если поначалу её хотели заманить хорошей зарплатой, соц. Пакетом и прочими вещами, то после начались угрозы и шантаж. Смирившись с этим предложением, она поддаётся шантажу и соглашается на предложение. Так, спустя 8 лет активной службы, спасения людей из самых разных ситуаций, разведки на передовой и товарищеского общения, ей выдают горсть медалей за все заслуги, которые она когда-либо совершила. Она не смотрела каждую, но среди некоторых были и за боевые заслуги, и за вклад в компанию, и за ранения.</p>
+            <p class="fade-in">«Скучаю по дому. Очень сильно. Мне не верится, что прошло уже пять лет. Время так летит… но я не должна уходить отсюда. Куда меня возьмут без образования? Кому я вообще нужна?» Здесь нужна — Запись в личном дневнике Эвы Мунуокер</p>
+            </div>
+
+            <div class="content-section" id="internal-agent">
+                <h2 class="fade-in">КАРЬЕРА В КОРПОРАЦИИ</h2>
+                <p class="fade-in">«Так будет с каждым, кто усомнится в моей точности» — Эва после поимки агента Синдиката, 3024 г.</p>
+                <p class="fade-in">В декабре 3023 года Эва вышла на первую смену на станции НаноТрейзен. Первое время она остерегалась людей и была недоверчивой. Со временем она начала заводить знакомства. Долгое время дни Эвы были рутинны и спокойны. Она усердно работала и старалась всячески помогать людям, даже там, кого она не обязана лечить. Эва стала чаще работать в медицинском отделе, особенно после нехватки сотрудников. Летом многие ушли в отпуск, но не она, продолжив работать бригмедиком и в медицинском отделе, и в бриге. Это сближает её с врачами, из-за чего она становится довольно приятным собеседником в скучные дни. С августа Эва начала иногда подрабатывать как главный врач, особенно в случаях, когда его не было на смене. В одной из октябрьских смен один из сотрудников службы безопасности в критической ситуации делает Эве предложение, но девушка, будучи под эмоциями, никак не отреагировала на это. После чего вовсе забыла, что был такой инцидент. В том же октябре она стала чаще присматривать не только за сотрудниками брига, но и за всей станцией в целом. При малейшей опасности или повышении кода она старалась обзавестись огнестрельным оружием. Эву не покидали мысли о ЧВК и её похождениях. Она никогда не была против делиться опытом с другими. К концу октября, Эву переводят на другую станцию НаноТрейзен (вернее, колонию в системе Элизион, на одной из планет).</p>
+                <p class="fade-in">«Да к чёрту, просто дай мне закурить…» — Эва в разговоре с Фолкусом Велкосом.</p>
+                <p class="fade-in">В ноябре Эва снова начинает курить, не без «помощи» Фолкуса Велкоса — Главы Службы Безопасности на станции. В том же месяце Эва познакомилась с семьёй Кедиков. Больше всего девушка предпочитала общаться с младшей дочерью — Борри Фон Кедик. В ходе приятных бесед, Эва узнает о симпатии Борри к Виталию Сергеичу — очень амбициозному офицеру службы безопасности. Хоть Эва уже общалась с Виталием, но благодаря Борри она узнала много нового и интересного. Со временем она довольно хорошо прижилась на станции. Эву уважали не только среди медицинского отдела и отдела службы безопасности, но и с других отделов, особенно командование. Нередко бригмедик помогала главам ничуть не хуже офицера «Синий щит». В конце ноября Фолкус Велкос, по-прежнему будучи на должности Главы Службы безопасности, становится Эве отличной опорой и поддержкой в трудное время. Как и Эва для него. 2 декабря девушка, особо не задумываясь, отправила заявление о дообучении по направлению медицины в центральное командование. Уже 6 декабря её заявление было принято. Эва была счастлива как никогда. Слегка напившись, она наконец-то начинает заниматься собой. Берётся за голову, вновь бросает пить и курить. Но она не оставляла работу в НаноТрейзен. Набравшись смелости, Эва просит перевести её на другую станцию в должности Главы Службы Безопасности. Единственное место, на которое ей предложили — это станция-поезд с крайне небольшим, но комфортным экипажем. Там она работала в свободное от учёбы время, но даже на таких спокойных станциях могут случаться разного рода казусы.</p>
+            </div>
+
+            <div class="content-section" id="nanotrasen-academy">
+                <h2 class="fade-in">СЛУЖБА В ЦЕНТРАЛЬНОМ КОМАНДОВАНИИ И ДАЛЬНЕЙШАЯ КАРЬЕРА</h2>
+                <p class="fade-in">«В этом что-то есть, понимаешь? Я спасаю, потому что всех люблю или просто к ним привязалась?» — Эва в разговоре с Александром Гринвичем в баре.</p>
+                <p class="fade-in">Однажды, ранее упомянутый Виталий Сергеич, который пришёл вслед за Эвой, получил радиационное облучение из-за того, что потерял сознание прямо перед сингулярностью в открытом космосе. Эва, конечно же, не думая о себе, надевает скафандр и идёт вытаскивать тело уже не офицера, а детектива из-под сингулярности. И хоть девушка получила сильное облучение, но она смогла вытащить Сергеича для последующего восстановления. Уже будучи на космопорте, Эва незамедлительно обратилась к медицинской помощи. Здоровью становилось хуже, поэтому её перевели в больницу на Родину — Луну. Спустя несколько дней, 11 декабря, Эва узнает тяжёлую, чуть ли не фатальную для неё новость: облучение оказалось достаточно серьёзным, чтобы повлиять на генетические хромосомы яйцеклетки. Врачи дали точный диагноз — бесплодие. Разбитая изнутри Эва оставалась на лечении в больнице ещё порядка двух недель. Она стала молчаливой и безэмоциональной. В какой-то мере жестокой и чёрствой. Эва вернулась на старую добрую станцию со всеми знакомыми лицами в должности бригмедика, стараясь скрывать свою внутреннюю боль. Так продолжалось крайне непродолжительное время.</p>
+                <p class="fade-in">«Похоже, что я одинока и одна буду лежать в земле» — Эва на беседе с психологом.</p>
+                <p class="fade-in">Эва не могла удержаться на одном месте, и хотела чего-то другого. Это “другое” ей мог предложить Амирал Комиссаров — многообещающий мужчина, который начал ухаживать за Эвой. При его содействии на пару с Фолкусом, Эве выбивают местечко на стажировке в центральном командовании. На Станции Центрального Командования за девушкой был особый надзор. Вероятно, это было связано с её прошлым. Несмотря на год с лишним беспрекословной службы в НаноТрейзен, руководство с большой настороженностью приняло Эву на станцию. Её наставником становится сам Амирал. На ходу он её обучает бюрократии в более узком направлении. Благодаря чему та, хоть и не уверенно, но вполне способно исполняет долг на станции. Так продолжалось вплоть до последнего дня стажировки Эвы. Амирал поспособствовал восстановлению девушки после её катастрофической травмы. Он усердно запрещал ей пить и курить (хотя девушка и злилась на него, но в душе была благодарна). Полноценным офицером Центрального Командования Эва так и не смогла стать. Холодный отказ высшего руководства НаноТрейзен вынудил молодого стажёра вернутся к старой доброй работе на станции. Иногда, Эва работала бригмедиком, иногда Главой Службы Безопасности.</p>
+                <p class="fade-in">«Работа Центкома Ску-ко-та-а-а-а» — В мыслях на одной из станций Центрального Командования.</p>
+                <p class="fade-in">Спустя ещё около полугода интересной, но порой утомляющей работы, Эвой интересуется отдельное лицо в руководстве НаноТрейзен. 5 мая сотруднице предлагают новую необычную должность: стать личным врачом для Амелии Трейзен — генеральным содиректором НаноТрейзен. Взлёты и падения Эвы приятно удивили Амелию, и та решила провести беседу с Эвой. Содиректор хорошо знала биографию бригмедика, больше чем кто-либо, но она с особым интересом расспрашивала Эву, внимательно слушая о её жизни. Таким образом, Эва вновь покидает привычную ей станцию НаноТрейзен и становится персональным врачом Амелии. Эва намеренно не вникала в личную жизнь столь высокопоставленного человека, стараясь особо осторожно заводить разговоры первой. Она также особо не контактировала с лицами, с которыми пересекалась её руководительница. Обычно это были другие высокопоставленные люди корпорации, но ни Эва, ни эти люди друг другом не интересовались. Девушка просто-напросто выполняла свою работу, а в свободное от службы время она подрабатывала на станции на прежних должностях. Со временем Эва стала себе позволять несколько более близкое общение с Амелией, но той было только в радость делиться о себе. Эва нередко гуляла по станциям Центрального Командования. Иногда они даже квартировали на таких станциях, где девушка могла на пару с кем-то вспомнить о своей работе оператором.</p>
+            </div>
+
+            <div class="content-section" id="central-station">
+                <h2 class="fade-in">БУДУЩЕЕ ЭВЫ МУНУОКЕР</h2>
+                <p class="fade-in">Сейчас Эва не отступает от своих принципов и старается помочь всем. Девушка делает упор на спасении людей, не думая о карьере или личной жизни. Эва порядочно исполняет долг перед НаноТрейзен, в должности личного врача Амелии Трейзен, позабыв о старых обидах с корпорацией. Ненавидит своё прошлое, и татуировку, которую тогда сделала. Бросает курить, и всегда носит с собой значок Gorlex, на память о былой службе. Также не пьёт, лишь в крайних случаях, когда не смогла спасти раненого, или потеряла близкого человека (вследствие чего очень долго страдает и плачет). Может легко выйти из себя и применять нецензурную брань или прямо оскорблять. Последующие несколько лет менять ничего не планирует, делая упор на здоровье знакомых и близких. Работая на корпорацию обзавелась друзьями и комфортом, но уже, вероятно, никогда не забудет о тех операциях, которые влияли на неё…</p>
+                
+                <p class="fade-in">На данный момент Эва Мунуокер числится пропавшей без вести (MIA) с 29.12.3025 (до 01.02.3026, после чего будет присвоен статус PKIA (предположительно погибшая в боевых действиях)). Личные данные и расследование были перенесены в архив. Пожалуйста, для прочтения свяжитесь с Центральным Командованием.</p>
+                
+                <div class="continue-button-container">
+                    <button class="continue-btn" id="continueBtn">ПРОДОЛЖИТЬ?</button>
+                </div>
+                
+                <div class="hidden-content" id="hiddenContent">
+                    <p class="fade-in"><span class="warning-text">⚠️ ВНИМАНИЕ: ОТЧЁТ О ВСКРЫТИИ ДОКУМЕНТА ОТПРАВЛЕН ⚠️</span></p>
+                    <p class="fade-in"><strong>СОВЕРШЕННО СЕКРЕТНО | ЭСКАДРОН СМЕРТИ УВЕДОМЛЕН</strong></p>
+                    <p class="fade-in">Дело №8472-ЭС. Дата последнего обновления: 15.05.3026</p>
+                    <p class="fade-in">29 декабря приблизительно в 19:25 по местному времени по шаттлу Амелии Трейзен был нанесён мощный Эми удар, После чего экипаж была вынужден пристыковаться к ближайшей станции НаноТрейзен. Ею оказалась станция NT-DELTA-PV344. Некоторое время экипаж Амелии находился на станции, и к 19:42 по местному времени станцию атаковала группа ядерных оперативников. Они уничтожили шаттл Амелии Трейзен и высадились на станцию, но столкнулись с сопротивлением. В ходе непродолжительных боев, Эва была ранена в правую ногу. Оказав себе первую помощь, она отступила в оружейную, где надела скафандр и взяла с собой несколько осколочных гранат, затем вернулась. В это время ядерные оперативники приняли решение отступить на шаттл и вести огонь из него. Эва, не согласная отпускать врага, решила брать штурмом их шаттл. Она направилась вслед за ядерными оперативниками и в моменте, когда была достаточно близко, она выдернула чеку с одной из гранат в связке. Вслед за этим прогремел взрыв. Дальнейшая судьба как Эвы, так и ядерных оперативников, находящихся на шаттле в тот момент, остаётся неизвестной. Последующие поиски Эвы на месте происшествия и в окрестностях станции оказались безуспешны.</p>
+                    <p class="fade-in">Отдел специальных Расследований НаноТрейзен провел экспертизу на месте пропажи личного врача Амелии Трейзен. Придя к мнению, что Эва была предположительно убита за секунды перед взрывом, после чего её тело вылетело на огромной скорости в брешь, созданный взрывом. На то, что Эва погибла до взрыва указывают гильзы на шаттле, всего их было собрано порядка четырёх штук, а также в космосе в количестве восьми штук. В последующих изучениях места взрыва были обнаружены персональные жетоны Эвы (при чем один со времен службы в Gorlex, а второй уже при вступлении на службу к Амелии  Трейзен). Более подробное изучение позволило обнаружить ещё одну деталь: у входа на шаттл были обнаружены несколько образцов волос девушки. Все они были выжжены, но в ходе медицинской экспертизы было доказано, что это волосы Эвы Мунуокер. Доподлинно неизвестно, как они могли там находится, так как девушка на момент взрыва была в скафандре "Синий щит"</p>
+                    <p class="fade-in">Хоть НаноТрейзен было практически уверено в гибели своего сотрудника, юридически Эва числилась пропавшей без вести. Всепланетная организация по пропавших без вести в ходе боевых действий открыло свое независимое от ОПЗ и НаноТрейзен расследование и пришло к тому же выводу. 31 декабря начались поиски девушки. 
+12 января 3026 года Эве Мунуокер был присвоен статус PKIA (предположительно погибшая в боевых действиях). Комиссия по военным захоронениям негативно отнеслась к такому преждевременному решению НаноТрейзен и также оказывало помощь в поисках. Семья Эвы отказалась от пособия, выданное руководством НаноТрейзен по причине гибели сотрудника. К поискам присоединился и брат Эвы — Август-младший. 
+18 января Эве вновь присвоили статус пропавшей без вести с условием, что через две недели безуспешных поисков, она снова будет считаться предположительно погибшей в боевых действиях.
+На момент 30 января 3025 года Эва Мунуокер по-прежнему не найдена, но поиски не прекращались.  
+</p>
+<p class="fade-in">14 мая 3026 года в планетный отдел кадров НаноТрейзен на Луне прибыла девушка, которая представилась бывшим врачом Амелии Трейзен — Эвой Мунуокер. В ходе многих разбирательств, корпорация приняла решение не восстанавливать в должности в связи с низким доверием к сотруднику, а также из-за связи с преступной организацией Синдикат.</p>
+                    <p class="fade-in" style="color: var(--nt-alert);"><strong>[УРОВЕНЬ ДОСТУПА: ТОЛЬКО ДЛЯ РУКОВОДЯЩЕГО СОСТАВА НАНОТРЕЙЗЕН]</strong></p>
+                </div>
+            </div>
+
+            <div class="content-section" id="psych-analysis">
+                <h2 class="fade-in">ПСИХОЛОГИЧЕСКИЙ АНАЛИЗ (УСТАР.)</h2>
+                <p class="fade-in"><strong>Беседа при трудоустройстве в NanoTrasen:</strong> <span class="clickable-word" id="clickableWord">Нажмите</span></p>
+                <p class="fade-in"><em>Отметка психолога: "Эмоциональная холодность связана с потрясениями в личной жизни, компенсируется бескорыстной верностью корпрации и привязанностью к сотрудникам. Рекомендована к работе в условиях высоких рисков, а также условно рекомендована с ограничениями к работе, требующей хранения корпоративной тайны. Лояльность корпорации - 75.2%".</em></p>
+                <p class="fade-in">Стабильна, имеет крайнюю степень альтруизма - самопожертвование.</p>
+                <p class="fade-in"><strong>Награды и боевые заслуги:</strong></p>
+                <ul class="awards-list">
+                    <li class="fade-in">Медаль за боевую готовность (3015)</li>
+                    <li class="fade-in">Медаль за компанию в системе Эсмерия (3015)</li>
+                    <li class="fade-in">Медаль за компанию в Зеларесе (3016)</li>
+                    <li class="fade-in">Медаль за службу на территории СССП (3016)</li>
+                    <li class="fade-in">Алое сердце (3016)</li>
+                    <li class="fade-in">Медаль за проявленный героизм I степени (3016)</li>
+                    <li class="fade-in">Медаль за службу в женском корпусе (3017)</li>
+                    <li class="fade-in">Медаль за компанию в Сириане (3017)</li>
+                    <li class="fade-in">Медаль за компанию в Эсмерия II степени (3018)</li>
+                    <li class="fade-in">Медаль за заслуги военврачом (3019)</li>
+                    <li class="fade-in">Алое сердце (золотая звезда за повтор) (3020)</li>
+                    <li class="fade-in">Благодарность за заслуги перед армией Планет Земли (3021) (ОПЗ)</li>
+                    <li class="fade-in">Медаль за участие в операциях периода бомбовый войны (3022)</li>
+                    <li class="fade-in">Высшая медаль за службу в Частной Военной Компании Горлекса (3022)</li>
+                    <li class="fade-in">Высшая награда за заслуги в бою (3022)</li>
+                    <li class="fade-in">Лента «эксперт по стрельбе женского корпуса» (3023) (ОПЗ)</li>
+                    <li class="fade-in">Лента за профессиональное развитие рядового состава армии Планет Земли (3023) (ОПЗ)</li>
+                </ul>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer">
+        <div><span class="status-dot"></span>TERMINAL CONNECTED // SECURE LINK // ENCRYPT: NT-GRPV-145</div>
+        <div>CPU: 2% // MEM: 128TB // UPTIME: 14d:07h</div>
+    </footer>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // ========== НАСТРОЙКА ЗВУКА ==========
+    // ⚠️ ДЛЯ ДОБАВЛЕНИЯ ФОНОВОЙ МУЗЫКИ:
+    // 1. Поместите ваш аудиофайл (например, music.mp3) в ту же папку, что и HTML-файл
+    // 2. В переменной BG_MUSIC_URL укажите путь к вашему файлу
+    // 3. Поддерживаемые форматы: mp3, ogg, wav (рекомендуется MP3)
+    //
+    // ПРИМЕРЫ:
+    // const BG_MUSIC_URL = 'music.mp3';          // если файл в той же папке
+    // const BG_MUSIC_URL = 'audio/background.mp3'; // если в папке audio
+    
+    const BG_MUSIC_URL = 'background.mp3'; // <<< ЗДЕСЬ УКАЖИТЕ ПУТЬ К ВАШЕМУ ФАЙЛУ
+    
+    let backgroundAudio = null;
+    let isSoundEnabled = true;
+    
+    // Аудиоконтекст для звуковых эффектов
+    let audioContext = null;
+    
+    function initAudioContext() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return audioContext;
+    }
+    
+    function playBeep(frequency, duration, volume = 0.15) {
+        if (!isSoundEnabled) return;
+        try {
+            const ctx = initAudioContext();
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            oscillator.frequency.value = frequency;
+            gainNode.gain.value = volume;
+            oscillator.type = 'sine';
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
+            oscillator.start();
+            oscillator.stop(ctx.currentTime + duration);
+        } catch(e) { console.log('Audio not available'); }
+    }
+    
+    function playClickSound() { playBeep(880, 0.15, 0.12); }
+    function playHoverSound() { playBeep(660, 0.08, 0.08); }
+    
+    function startBackgroundMusic() {
+        if (!isSoundEnabled) return;
+        if (backgroundAudio) {
+            backgroundAudio.currentTime = 0;
+            backgroundAudio.play().catch(e => console.log('Audio play failed:', e));
+            return;
+        }
+        
+        try {
+            backgroundAudio = new Audio(BG_MUSIC_URL);
+            backgroundAudio.loop = true;
+            backgroundAudio.volume = 0.3;
+            backgroundAudio.play().catch(e => console.log('Audio play failed:', e));
+        } catch(e) {
+            console.log('Error creating audio:', e);
+        }
+    }
+    
+    function stopBackgroundMusic() {
+        if (backgroundAudio) {
+            backgroundAudio.pause();
+            backgroundAudio.currentTime = 0;
+        }
+    }
+    
+    // Кнопка управления звуком
+    const soundControl = document.getElementById('soundControl');
+    if (soundControl) {
+        soundControl.addEventListener('click', () => {
+            isSoundEnabled = !isSoundEnabled;
+            soundControl.textContent = isSoundEnabled ? '🔊' : '🔇';
+            playClickSound();
+            
+            if (isSoundEnabled) {
+                startBackgroundMusic();
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+            } else {
+                stopBackgroundMusic();
+            }
+        });
+        soundControl.addEventListener('touchstart', (e) => { e.preventDefault(); soundControl.click(); });
+    }
+    
+    function addSoundsToButtons() {
+        const btns = document.querySelectorAll('.nav-button, .continue-btn, .close-modal, .clickable-word, .avatar-box, .sound-control');
+        btns.forEach(btn => {
+            btn.addEventListener('click', playClickSound);
+            btn.addEventListener('mouseenter', playHoverSound);
+            btn.addEventListener('touchstart', playHoverSound);
+        });
+    }
+    
+    function updateClock() {
+        const clock = document.getElementById('system-clock');
+        if(clock) {
+            const now = new Date();
+            clock.textContent = now.toLocaleTimeString('ru-RU', { hour12: false });
+        }
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    const navButtons = document.querySelectorAll('.nav-button');
+    const sections = document.querySelectorAll('.content-section');
+
+    function switchToSection(sectionId, activeButton) {
+        const targetSection = document.querySelector(sectionId);
+        if (!targetSection) return;
+
+        sections.forEach(section => {
+            section.classList.remove('active');
+            section.style.opacity = '0';
+        });
+
+        targetSection.classList.add('active');
+        void targetSection.offsetHeight;
+        targetSection.style.opacity = '1';
+
+        navButtons.forEach(btn => btn.classList.remove('active'));
+        if (activeButton) activeButton.classList.add('active');
+
+        const fadeElements = targetSection.querySelectorAll('.fade-in');
+        fadeElements.forEach(el => {
+            el.style.animation = 'none';
+            void el.offsetHeight;
+            el.style.animation = 'textFade 0.4s forwards';
+            const randomDelay = Math.random() * 0.1;
+            el.style.animationDelay = `${randomDelay}s`;
+        });
+    }
+
+    navButtons.forEach(button => {
+        button.addEventListener('click', (e) => {
+            const targetId = button.getAttribute('data-target');
+            if (targetId) {
+                switchToSection(targetId, button);
+            }
+        });
+    });
+
+    if (window.location.hash) {
+        const hash = window.location.hash;
+        const targetBtn = document.querySelector(`.nav-button[data-target="${hash}"]`);
+        if (targetBtn) {
+            switchToSection(hash, targetBtn);
+        }
+    }
+
+    const continueBtn = document.getElementById('continueBtn');
+    const hiddenContent = document.getElementById('hiddenContent');
+
+    if (continueBtn && hiddenContent) {
+        continueBtn.addEventListener('click', function() {
+            hiddenContent.classList.toggle('visible');
+            
+            if (hiddenContent.classList.contains('visible')) {
+                continueBtn.textContent = 'СКРЫТЬ';
+                const newFadeElements = hiddenContent.querySelectorAll('.fade-in');
+                newFadeElements.forEach((el, index) => {
+                    el.style.animation = 'none';
+                    void el.offsetHeight;
+                    el.style.animation = 'textFade 0.4s forwards';
+                    el.style.animationDelay = `${index * 0.1}s`;
+                });
+            } else {
+                continueBtn.textContent = 'ПРОДОЛЖИТЬ?';
+            }
+        });
+    }
+
+    const clickableWord = document.getElementById('clickableWord');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const closeModal = document.getElementById('closeModal');
+
+    if (clickableWord && modalOverlay && closeModal) {
+        clickableWord.addEventListener('click', () => {
+            modalOverlay.classList.add('active');
+        });
+
+        closeModal.addEventListener('click', () => {
+            modalOverlay.classList.remove('active');
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+    }
+
+    // АНИМАЦИЯ ЗАГРУЗОЧНОГО ЭКРАНА
+    async function showLoadingAnimation() {
+        const texts = [
+            document.getElementById('loadText1'),
+            document.getElementById('loadText2'),
+            document.getElementById('loadText3'),
+            document.getElementById('loadText4')
+        ];
+        const progressElement = document.getElementById('progressPercent');
+        
+        for (let i = 0; i < texts.length; i++) {
+            if (texts[i]) {
+                await new Promise(resolve => {
+                    setTimeout(() => {
+                        texts[i].style.opacity = '1';
+                        resolve();
+                    }, 400);
+                });
+            }
+        }
+        
+        const progressValues = [
+            '[###.................] 15%', '[######..............] 30%', '[#########...........] 45%',
+            '[############........] 60%', '[###############.....] 75%', '[##################..] 90%',
+            '[####################] 100%'
+        ];
+        
+        for (let i = 0; i < progressValues.length; i++) {
+            if (progressElement) {
+                await new Promise(resolve => {
+                    setTimeout(() => {
+                        progressElement.textContent = progressValues[i];
+                        resolve();
+                    }, 250);
+                });
+            }
+        }
+        
+        const loadingScreen = document.getElementById('loadingScreen');
+        loadingScreen.classList.add('fade-out');
+        
+        setTimeout(() => {
+            loadingScreen.style.display = 'none';
+            const mainInterface = document.getElementById('mainInterface');
+            mainInterface.classList.add('visible');
+            addSoundsToButtons();
+            
+            // Запускаем фоновую музыку после загрузки (если звук включён)
+            setTimeout(() => {
+                if (isSoundEnabled) {
+                    startBackgroundMusic();
+                }
+            }, 500);
+        }, 800);
+    }
+    
+    // Инициализация аудио после взаимодействия с пользователем
+    let audioInitialized = false;
+    
+    function initAudio() {
+        if (audioInitialized) return;
+        audioInitialized = true;
+        
+        const ctx = initAudioContext();
+        if (ctx.state === 'suspended') {
+            ctx.resume().then(() => {
+                if (isSoundEnabled) {
+                    startBackgroundMusic();
+                }
+            }).catch(e => console.log('Audio resume failed:', e));
+        } else {
+            if (isSoundEnabled) {
+                startBackgroundMusic();
+            }
+        }
+    }
+    
+    document.body.addEventListener('click', initAudio, { once: true });
+    document.body.addEventListener('touchstart', initAudio, { once: true });
+    
+    showLoadingAnimation();
+});
+</script>
+</body>
+</html>
